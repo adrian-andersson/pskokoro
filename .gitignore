@@ -2,3 +2,5 @@
 /build/
 #Code coverage, from scripts/Invoke-MFPester.ps1
 coverage.xml
+#KokoroSharp's libraries, voices and model, from scripts/Install-Kokoro.ps1
+/kokoro/
