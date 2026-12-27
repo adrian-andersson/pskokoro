@@ -15,6 +15,7 @@ BeforeAll{
     $dependencies = & (Join-Path -Path $projectRoot -ChildPath 'scripts' -AdditionalChildPath 'Get-MFTestDependency.ps1') -SourcePath $sourcePath -Name @(
         'Get-KokoroFolder.ps1'
         'Import-KokoroLibrary.ps1'
+        'Import-KokoroEffect.ps1'
         "$functionName.ps1"
     )
     $dependencies.ForEach{ . $_ }
@@ -36,6 +37,7 @@ Describe 'Check Clean Environment' {
 Describe 'Get-KokoroEngine' {
     BeforeAll {
         Mock Import-KokoroLibrary {}
+        Mock Import-KokoroEffect {}
     }
 
     It 'Should say how to get the model when it is missing' {
@@ -43,6 +45,11 @@ Describe 'Get-KokoroEngine' {
         Rename-Item -Path $model -NewName 'moved.onnx'
         try { { Get-KokoroEngine -Type Speech } | Should -Throw '*Install-Kokoro.ps1*' }
         finally { Rename-Item -Path (Join-Path (Split-Path $model) 'moved.onnx') -NewName 'kokoro.onnx' }
+    }
+
+    It 'Should give only the speech engine the effect player' {
+        (Get-KokoroEngine -Type Speech).Player.GetType().Name | Should -Be 'KokoroEffectPlayer'
+        [KokoroSharp.Utilities.CrossPlatformHelper]::CustomAudioPlayer | Should -BeNullOrEmpty
     }
 
     It 'Should give <Type> its own engine, and load the model once' -ForEach @(

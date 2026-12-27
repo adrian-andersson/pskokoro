@@ -24,7 +24,7 @@ function Wait-KokoroSpeech
         #What KokoroSharp's SpeakFast returned
         [Parameter(Mandatory)]
         [object]$Handle,
-        #Seconds to allow beyond the length of the audio, for the pauses between sentences and for starting the device
+        #Seconds to allow beyond the length of the audio, for starting the device
         [double]$MarginSeconds = 15
     )
     begin{
@@ -39,7 +39,10 @@ function Wait-KokoroSpeech
 
         $samplesPerSecond = 24000
         $samples = ($Handle.ReadyPlaybackHandles | ForEach-Object { $_.Samples.Count } | Measure-Object -Sum).Sum
-        $limit = [timespan]::FromSeconds($samples / $samplesPerSecond + $MarginSeconds)
+        #Each piece can be followed by a pause, and an effect's echoes
+        $secondsAfterEach = 2
+        $extra = $Handle.ReadyPlaybackHandles.Count * $secondsAfterEach
+        $limit = [timespan]::FromSeconds($samples / $samplesPerSecond + $extra + $MarginSeconds)
         write-verbose "Waiting up to $limit for it to play"
         $timer = [System.Diagnostics.Stopwatch]::StartNew()
         while($Handle.ReadyPlaybackHandles | Where-Object { "$($_.State)" -notin 'Completed', 'Aborted' })

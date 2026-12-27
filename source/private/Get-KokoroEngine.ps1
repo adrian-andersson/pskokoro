@@ -49,7 +49,18 @@ function Get-KokoroEngine
             write-verbose "Loading the $Type engine from $model"
             $script:kokoroEngines[$Type] = if($Type -eq 'Speech')
             {
-                [KokoroSharp.KokoroTTS]::LoadModel($model)
+                Import-KokoroEffect
+                #KokoroSharp takes a custom player only as an engine is made. Cleared after, so nothing else shares it
+                $script:kokoroEffectPlayer = [Pskokoro.KokoroEffectPlayer]::new()
+                [KokoroSharp.Utilities.CrossPlatformHelper]::CustomAudioPlayer = $script:kokoroEffectPlayer
+                try
+                {
+                    [KokoroSharp.KokoroTTS]::LoadModel($model)
+                }
+                finally
+                {
+                    [KokoroSharp.Utilities.CrossPlatformHelper]::CustomAudioPlayer = $null
+                }
             }
             else
             {

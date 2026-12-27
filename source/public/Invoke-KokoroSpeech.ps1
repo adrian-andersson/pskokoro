@@ -9,7 +9,7 @@ function Invoke-KokoroSpeech
             a session loads the model, which takes a second or two. After that, any voice starts quickly.
 
             Wireless headphones and HDMI screens can miss the first words while they wake up, so it plays a short
-            silence first, unless it has spoken within the last 5 seconds. Change how long with -LeadInSeconds.
+            silence first, and keeps them awake for two minutes after. Change how long with -LeadInSeconds.
 
         .EXAMPLE
             Invoke-KokoroSpeech 'The build has finished.'
@@ -25,6 +25,15 @@ function Invoke-KokoroSpeech
 
             #### DESCRIPTION
             Reads a file aloud, a line at a time, in a British voice and a little faster than usual.
+
+            #### OUTPUT
+            Nothing. It plays through the speakers.
+
+        .EXAMPLE
+            Invoke-KokoroSpeech 'End of line.' -Voice fenrir -Effect Mcp
+
+            #### DESCRIPTION
+            Speaks like the Master Control Program.
 
             #### OUTPUT
             Nothing. It plays through the speakers.
@@ -48,6 +57,9 @@ function Invoke-KokoroSpeech
         #How fast to speak, where 1 is normal
         [ValidateRange(0.5, 2.0)]
         [double]$Speed = 1,
+        #A sound effect. Program is lightly digital, Ring buzzes, Grid is a synthesiser chord, and Mcp is deep and synthetic
+        [ValidateSet('None', 'Program', 'Ring', 'Grid', 'Mcp')]
+        [string]$Effect = 'None',
         #How long to give a sleeping audio device to wake up. Raise it if the first words are missing, or use 0 for none
         [ValidateRange(0, 10)]
         [double]$LeadInSeconds = 1.5
@@ -66,6 +78,9 @@ function Invoke-KokoroSpeech
         #Before the engine, so the time the model takes to load counts towards waking the device
         $readyAt = Start-KokoroAudioDevice -Seconds $LeadInSeconds
         $engine = Get-KokoroEngine -Type Speech
+        $script:kokoroEffectPlayer.Effect = $Effect
+        #The player holds the speech until then, so making it overlaps with the device waking up
+        $script:kokoroEffectPlayer.ReadyAt = $readyAt
         $config = [KokoroSharp.Processing.KokoroTTSPipelineConfig]::new()
         $config.Speed = $Speed
     }
@@ -78,8 +93,6 @@ function Invoke-KokoroSpeech
             return
         }
         write-verbose "Speaking $($Text.Length) characters as $($voiceData.Name)"
-        $wait = ($readyAt - (Get-Date)).TotalMilliseconds
-        if($wait -gt 0){ Start-Sleep -Milliseconds $wait }
         try
         {
             Wait-KokoroSpeech -Handle $engine.SpeakFast($Text, $voiceData, $config)
@@ -88,7 +101,6 @@ function Invoke-KokoroSpeech
         {
             #Ctrl+C lands here too, and the audio would otherwise carry on without us
             $engine.StopPlayback()
-            $script:kokoroAwakeUntil = (Get-Date).AddSeconds(5)
         }
     }
 }

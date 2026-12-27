@@ -15,6 +15,7 @@ BeforeAll{
     $dependencies = & (Join-Path -Path $projectRoot -ChildPath 'scripts' -AdditionalChildPath 'Get-MFTestDependency.ps1') -SourcePath $sourcePath -Name @(
         'Get-KokoroFolder.ps1'
         'Import-KokoroLibrary.ps1'
+        'Import-KokoroEffect.ps1'
         'Get-KokoroVoice.ps1'
         'Resolve-KokoroVoice.ps1'
         'Get-KokoroVoiceData.ps1'
@@ -42,9 +43,9 @@ Describe 'Check Clean Environment' {
 Describe 'Invoke-KokoroSpeech' {
     BeforeAll {
         Mock Import-KokoroLibrary {}
+        Mock Import-KokoroEffect {}
         Mock Wait-KokoroSpeech {}
         Mock Start-KokoroAudioDevice { Get-Date }
-        Mock Start-Sleep {}
         $engine = Get-KokoroEngine -Type Speech
     }
 
@@ -60,13 +61,21 @@ Describe 'Invoke-KokoroSpeech' {
 
     It 'Should give the device the lead-in it asks for before speaking' {
         Mock Start-KokoroAudioDevice { (Get-Date).AddSeconds($Seconds) }
+        $before = Get-Date
         Invoke-KokoroSpeech 'Hello' -LeadInSeconds 3
-        Should -Invoke Start-Sleep -Exactly 1 -Scope It -ParameterFilter { $Milliseconds -gt 2000 -and $Milliseconds -le 3000 }
+        ($engine.Player.ReadyAt - $before).TotalSeconds | Should -BeGreaterOrEqual 3
     }
 
     It 'Should use the voice and speed it is given' {
         Invoke-KokoroSpeech 'Hello' -Voice emma -Speed 1.5
         $engine.Calls[0].Voice, $engine.Calls[0].Speed | Should -Be @('bf_emma', 1.5)
+    }
+
+    It 'Should use an effect only for the call that asks for it' {
+        Invoke-KokoroSpeech 'Hello' -Effect Mcp
+        $engine.Player.Effect | Should -Be 'Mcp'
+        Invoke-KokoroSpeech 'Hello'
+        $engine.Player.Effect | Should -Be 'None'
     }
 
     It 'Should speak each line from the pipeline in turn, waiting for each, and skip blank ones' {
