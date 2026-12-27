@@ -38,9 +38,24 @@ Get-KokoroVoice | ForEach-Object { Invoke-KokoroSpeech "Hello, I'm $($_.Speaker)
 | American | alloy, aoede, bella, heart, jessica, kore, nicole, nova, river, sarah, sky | adam, echo, eric, fenrir, liam, michael, onyx, puck, santa |
 | British | alice, emma, isabella, lily | daniel, fable, george, lewis |
 
+### Effects
+
+`-Effect` works on both `Invoke-KokoroSpeech` and `Export-KokoroSpeech`:
+
+```powershell
+Invoke-KokoroSpeech 'Greetings, program. End of line.' -Voice fenrir -Effect Mcp
+```
+
+| Effect | Sounds |
+| --- | --- |
+| `Program` | Lightly digital, with short metallic echoes |
+| `Ring` | Buzzing, like an old-school robot |
+| `Grid` | Musical, with a synthesiser chord speaking along |
+| `Mcp` | Deep and almost all synthesiser |
+
 ### If the first words are missing
 
-Wireless headphones and HDMI screens sleep when nothing is playing, and can miss the start while they wake. `Invoke-KokoroSpeech` plays 1.5 seconds of silence first to allow for that. If yours needs longer, raise it:
+Wireless headphones and HDMI screens sleep when nothing is playing, and can miss the start while they wake. `Invoke-KokoroSpeech` plays 1.5 seconds of silence first to allow for that, then keeps them awake for two minutes, so anything else you say starts sooner. If yours needs longer, raise it:
 
 ```powershell
 Invoke-KokoroSpeech 'Hello from PowerShell.' -LeadInSeconds 3
