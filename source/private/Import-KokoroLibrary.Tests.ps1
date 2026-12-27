@@ -36,6 +36,7 @@ Describe 'Import-KokoroLibrary' {
     It 'Should load the managed assemblies once, and never the native ones' {
         $loaded = [System.Collections.Generic.List[string]]::new()
         Mock Add-Type { $loaded.Add((Split-Path -Path "$LiteralPath" -Leaf)) }
+        Mock Start-ThreadJob {}
         Import-KokoroLibrary
         Import-KokoroLibrary
         $loaded | Sort-Object | Should -Be @('KokoroSharp.dll', 'NumSharp.dll')

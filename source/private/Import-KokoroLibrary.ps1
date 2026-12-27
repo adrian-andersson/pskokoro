@@ -41,6 +41,8 @@ function Import-KokoroLibrary
             write-verbose "Loading $($assembly.Name)"
             Add-Type -LiteralPath $assembly.FullName -ErrorAction Stop
         }
+        #Its pronunciation data takes half a second to load, so do that alongside the model. If it fails, speaking will say why
+        $null = Start-ThreadJob -ScriptBlock { [KokoroSharp.Processing.Tokenizer]::Tokenize('Ready', 'en-us', $true) }
         $script:kokoroLibraryLoaded = $true
     }
 }

@@ -37,18 +37,18 @@ Describe 'Start-KokoroAudioDevice' {
         $script:kokoroAwakeUntil = $null
     }
 
-    It 'Should play silence that outlasts the lead-in, and say when the device is ready' {
+    It 'Should play two minutes of silence, and say when the device is ready' {
         $before = Get-Date
         $readyAt = Start-KokoroAudioDevice -Seconds 2
         ($readyAt - $before).TotalSeconds | Should -BeGreaterOrEqual 2
-        [KokoroSharp.KokoroPlayback]::Queued | Should -Be 288000
+        ([KokoroSharp.KokoroPlayback]::Queued | Measure-Object -Sum).Sum / 24000 | Should -Be 120
     }
 
-    It 'Should be ready now, and play nothing, when the device was just in use' {
-        $script:kokoroAwakeUntil = (Get-Date).AddSeconds(30)
+    It 'Should be ready now, and only top up the silence, when the device is awake' {
+        $script:kokoroAwakeUntil = (Get-Date).AddSeconds(95)
         $readyAt = Start-KokoroAudioDevice -Seconds 2
         $readyAt | Should -BeLessOrEqual (Get-Date)
-        [KokoroSharp.KokoroPlayback]::Queued.Count | Should -Be 0
+        ([KokoroSharp.KokoroPlayback]::Queued | Measure-Object -Sum).Sum / 24000 | Should -Be 30
     }
 
     It 'Should play nothing when no lead-in is asked for' {

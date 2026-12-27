@@ -6,9 +6,7 @@ function Start-KokoroAudioDevice
 
         .DESCRIPTION
             Wireless headphones and HDMI screens often sleep when nothing is playing, and lose the first second or
-            so of sound while they wake. This starts playing silence in the background and returns at once, with the
-            time the device should be ready. The silence runs on for 10 seconds after that, to cover the time it
-            takes to make the speech. Plays nothing when the device was in use within the last few seconds.
+            
 
         .EXAMPLE
             Start-KokoroAudioDevice -Seconds 1.5
@@ -38,19 +36,28 @@ function Start-KokoroAudioDevice
     }
     process{
         $now = Get-Date
-        if($Seconds -le 0 -or ($script:kokoroAwakeUntil -and $now -lt $script:kokoroAwakeUntil))
+        if($Seconds -le 0)
         {
-            write-verbose 'Not waking the audio device, as it was just in use or no lead-in was asked for'
+            write-verbose 'Not waking the audio device, as no lead-in was asked for'
             return $now
         }
 
+        $isAwake = $script:kokoroAwakeUntil -and $now -lt $script:kokoroAwakeUntil
         if($PSCmdlet.ShouldProcess('The audio device', 'Play silence'))
         {
-            write-verbose "Waking the audio device with $Seconds seconds of silence"
+            write-verbose "Keeping the audio device awake with silence. Awake already: $([bool]$isAwake)"
             if(!$script:kokoroSilence){ $script:kokoroSilence = [KokoroSharp.KokoroPlayback]::new() }
+            if(!$isAwake){ $script:kokoroAwakeUntil = $now }
+            #In short pieces, as KokoroSharp converts each whole piece before it starts playing it
             $samplesPerSecond = 24000
-            $script:kokoroSilence.Enqueue([float[]]::new([int](($Seconds + 10) * $samplesPerSecond)))
+            $pieceSeconds = 10
+            $piece = [float[]]::new($pieceSeconds * $samplesPerSecond)
+            while($script:kokoroAwakeUntil -lt $now.AddSeconds(120))
+            {
+                $script:kokoroSilence.Enqueue($piece)
+                $script:kokoroAwakeUntil = $script:kokoroAwakeUntil.AddSeconds($pieceSeconds)
+            }
         }
-        $now.AddSeconds($Seconds)
+        if($isAwake){ $now }else{ $now.AddSeconds($Seconds) }
     }
 }
