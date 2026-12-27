@@ -46,7 +46,8 @@ namespace KokoroSharp {
         public void Enqueue(float[] samples) { Queued.Add(samples.Length); }
     }
     public class KokoroTTS : FakeEngine {
-        public static KokoroTTS LoadModel(string path) { return new KokoroTTS { Model = path }; }
+        public object Player;
+        public static KokoroTTS LoadModel(string path) { return new KokoroTTS { Model = path, Player = Utilities.CrossPlatformHelper.CustomAudioPlayer }; }
         public object SpeakFast(string text, Core.KokoroVoice voice, Processing.KokoroTTSPipelineConfig config) { Add(text, voice, config); return text; }
         public void StopPlayback() { Stops++; }
     }
@@ -56,10 +57,18 @@ namespace KokoroSharp {
         public static void SaveAudioToFile(byte[] audio, string path) { File.WriteAllBytes(path, audio); }
     }
 }
+namespace KokoroSharp.Utilities {
+    public static class CrossPlatformHelper { public static object CustomAudioPlayer { get; set; } }
+}
+namespace Pskokoro {
+    public class KokoroEffectPlayer { public string Effect { get; set; } public System.DateTime ReadyAt { get; set; } }
+}
 namespace NAudio.Wave {
     public static class WaveInterop { public static int Devices = 1; public static int waveOutGetNumDevs() { return Devices; } }
 }
 "@
+    #The effects themselves need nothing from KokoroSharp, so tests use the real ones
+    Add-Type -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath 'source', 'resource', 'KokoroEffect.cs')
 }
 
 $kokoro = Join-Path -Path $Path -ChildPath 'kokoro'

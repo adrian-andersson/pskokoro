@@ -26,6 +26,15 @@ function Export-KokoroSpeech
             #### OUTPUT
             The file, as Get-Item returns it.
 
+        .EXAMPLE
+            Export-KokoroSpeech 'Greetings, program.' -Path ./greeting.wav -Effect Grid
+
+            #### DESCRIPTION
+            Saves the text with a synthesiser chord speaking it.
+
+            #### OUTPUT
+            The file, as Get-Item returns it.
+
         .NOTES
             Author: adrian.andersson
     #>
@@ -49,6 +58,9 @@ function Export-KokoroSpeech
         #How fast to speak, where 1 is normal
         [ValidateRange(0.5, 2.0)]
         [double]$Speed = 1,
+        #A sound effect. Program is lightly digital, Ring buzzes, Grid is a synthesiser chord, and Mcp is deep and synthetic
+        [ValidateSet('None', 'Program', 'Ring', 'Grid', 'Mcp')]
+        [string]$Effect = 'None',
         #Replace the file if it's there
         [switch]$Force
     )
@@ -87,6 +99,12 @@ function Export-KokoroSpeech
 
         write-verbose "Making speech from $($allText.Length) characters as $($voiceData.Name)"
         $audio = $engine.Synthesize($allText, $voiceData, $config)
+        if($Effect -ne 'None')
+        {
+            write-verbose "Applying the $Effect effect"
+            Import-KokoroEffect
+            $audio = [Pskokoro.KokoroEffect]::Apply($audio, $Effect)
+        }
         [KokoroSharp.KokoroWavSynthesizer]::SaveAudioToFile($audio, $fullPath)
         Get-Item -LiteralPath $fullPath
     }

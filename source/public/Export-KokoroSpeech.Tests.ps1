@@ -15,6 +15,7 @@ BeforeAll{
     $dependencies = & (Join-Path -Path $projectRoot -ChildPath 'scripts' -AdditionalChildPath 'Get-MFTestDependency.ps1') -SourcePath $sourcePath -Name @(
         'Get-KokoroFolder.ps1'
         'Import-KokoroLibrary.ps1'
+        'Import-KokoroEffect.ps1'
         'Get-KokoroVoice.ps1'
         'Resolve-KokoroVoice.ps1'
         'Get-KokoroVoiceData.ps1'
@@ -40,6 +41,7 @@ Describe 'Check Clean Environment' {
 Describe 'Export-KokoroSpeech' {
     BeforeAll {
         Mock Import-KokoroLibrary {}
+        Mock Import-KokoroEffect {}
         $engine = Get-KokoroEngine -Type Wave
     }
 
@@ -55,6 +57,15 @@ Describe 'Export-KokoroSpeech' {
         $engine.Calls[0].Voice | Should -Be 'bm_george'
         $engine.Calls[0].Speed | Should -BeGreaterThan 0.79
         $engine.Calls[0].Speed | Should -BeLessThan 0.81
+    }
+
+    It 'Should apply the effect it is given' {
+        Mock Import-KokoroEffect {}
+        $plain = [byte[]](0, 64, 0, 192) * 2400
+        $engine | Add-Member -MemberType ScriptMethod -Name Synthesize -Value { , $plain } -Force
+        try { (Export-KokoroSpeech 'Hello' -Path $file -Effect Program).Length | Should -BeGreaterThan $plain.Count }
+        finally { $engine.PSObject.Members.Remove('Synthesize') }
+        Should -Invoke Import-KokoroEffect -Exactly 1 -Scope It
     }
 
     It 'Should join text from the pipeline into one file' {
